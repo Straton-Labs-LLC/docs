@@ -1,47 +1,94 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Track an iOS conversion"
+description: "Install the Mimic iOS SDK, configure a pixel, and send your first conversion event."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+This guide connects an iOS app to Mimic and sends a test purchase event. The SDK queues events on the device, uploads them in batches, and retries after network interruptions.
 
 ## Prerequisites
 
-Before you begin, you must have:
+Before you begin, you need:
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+- Access to the [Mimic dashboard](https://app.trymimic.ai/login)
+- An app that targets iOS 15+ or macOS 12+
+- Xcode with Swift 5.9 or later
 
-## Get started
+## Add native conversion tracking
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Create an iOS pixel">
+    In the Mimic dashboard, open **Tracking** > **Pixels**. Click **New** and choose **iOS**.
 
-    ```bash
-    npm install your-package
-    ```
+    Copy the pixel's public key and client token. Mimic displays the client token once.
+
+    <Warning>
+      Store the client token in your build configuration or secrets manager. Never commit it to source control. A token embedded in a native app can be extracted, so use a dedicated iOS pixel instead of a server-side pixel.
+    </Warning>
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
 
-    ```bash
-    your-cli init
+  <Step title="Add the Swift package">
+    In Xcode, click **File** > **Add Package Dependencies** and enter this package URL:
+
+    ```text
+    https://github.com/Straton-Labs-LLC/mimic-ios-sdk
     ```
+
+    Select the `main` branch, add the `StrattonKit` library to your app target, and finish the package installation. The published Mimic SDK currently retains `StrattonKit` as its Swift module name.
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
 
-    ```bash
-    your-cli start
+  <Step title="Configure the SDK">
+    Import `StrattonKit` and configure it once when your app launches. Replace both placeholder values with the credentials from your dedicated iOS pixel.
+
+    ```swift
+    import StrattonKit
+
+    Stratton.shared.configure(
+        publicKey: "<your-pixel-public-key>",
+        secret: "<your-ios-client-token>"
+    )
     ```
+
+    Do not reuse a Conversion API or server pixel secret in a client app.
+  </Step>
+
+  <Step title="Send a conversion event">
+    Track the event after the corresponding action succeeds. Use a stable order ID as `externalId` so Mimic can deduplicate repeated submissions.
+
+    ```swift
+    Stratton.shared.track(
+        StrattonEventName.purchase,
+        valueCents: 4995,
+        currency: "USD",
+        externalId: "order_123"
+    )
+    ```
+
+    The call returns immediately. The SDK queues the event and uploads it asynchronously.
+  </Step>
+
+  <Step title="Verify the event">
+    Run the app on a device or simulator with a network connection and trigger the tracked action. In the Mimic dashboard, return to **Tracking** > **Pixels** and open the iOS pixel to confirm that it received the event.
   </Step>
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## Attribute an event to a video
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+Mimic tracked links add an `_sl` click ID to the destination. When your deep link handler receives that value, pass it as `clickId`:
+
+```swift
+Stratton.shared.track(
+    StrattonEventName.purchase,
+    valueCents: 4995,
+    currency: "USD",
+    externalId: "order_123",
+    clickId: deepLinkClickID
+)
+```
+
+## Next steps
+
+- Call `Stratton.shared.identify(externalId:)` after sign-in to associate later events with a stable user ID.
+- Use a standard `StrattonEventName` value or pass a custom event name to `track`.
+- [Review the SDK source and security model](https://github.com/Straton-Labs-LLC/mimic-ios-sdk).
+
+Need help? [Contact the Mimic team](https://calendly.com/rishi-kanaparti/30min).

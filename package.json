@@ -1,0 +1,7 @@
+{
+  "name": "mimic-docs",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/validate-docs.mjs"
+  }
+}
